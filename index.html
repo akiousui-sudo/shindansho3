@@ -276,15 +276,20 @@ label.chk.pgchk{white-space:normal;display:flex;align-items:flex-start;gap:6px;m
 @media screen and (max-width:1500px){#bar .guide{display:none}}
 @media screen and (max-width:1300px){
   #bar{gap:6px;padding:0 10px}
-  #bar .ver,#bar .phint{display:none}
+  #bar .phint{display:none}
+  #bar .ver{margin-left:0;font-size:10px}
   #bar button{padding:6px 9px}
   #bar label.pc{margin-left:4px!important}
   #side{width:380px;flex-basis:380px}
 }
+/* 901〜1000pxは上のバーに余裕がないので版を隠す（iPadの横向きは1024px以上） */
+@media screen and (min-width:901px) and (max-width:1000px){#bar .ver{display:none}}
 @media screen and (max-width:900px){
   #bar{position:static;height:auto;flex-wrap:wrap;gap:6px;padding:7px 8px}
-  #bar b{flex:1 1 100%;margin:0 0 1px;font-size:15px}
-  #bar .pc,#bar .phint,#bar .sp,#bar .ver{display:none}
+  #bar b{flex:0 0 auto;margin:0 0 1px;font-size:15px}
+  #bar .pc,#bar .phint,#bar .sp{display:none}
+  /* 携帯でも版を出す：アプリ名の右に置き、その行の残りを埋めてボタンを次の行へ送る */
+  #bar .ver{display:block;flex:1 1 50%;margin:0 0 1px 8px;font-size:11.5px;align-self:center}
   #bar button{padding:9px 10px;font-size:13px;flex:1 1 auto}
   #bar .stat{flex:1 1 45%;margin:0;text-align:center;padding:8px 8px;border-radius:4px;
     overflow:hidden;text-overflow:ellipsis}
@@ -313,6 +318,7 @@ label.chk.pgchk{white-space:normal;display:flex;align-items:flex-start;gap:6px;m
 @media screen and (min-width:600px) and (max-width:900px){
   #side{max-width:680px;margin:0 auto}
   #bar b{flex:0 0 auto;margin-right:8px}
+  #bar .ver{flex:0 0 auto;margin:0 8px 0 0}
   #bar button,#bar .stat,#bar #b_reset{flex:0 1 auto}
 }
 @media print{#mtab{display:none!important}}
