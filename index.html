@@ -339,13 +339,10 @@ label.chk.pgchk{white-space:normal;display:flex;align-items:flex-start;gap:6px;m
 <div id="wrap"><div id="side"></div><div id="doc"></div></div>
 <div id="prdlg"><div class="box">
 <h4>印刷 / PDF　印刷の形を選んでください</h4>
-<p class="lead">両面・小冊子では、各方法の先頭が下で選んだ面から始まり、裏表紙がいちばん最後の面に来るように、白紙ページを自動で入れます。</p>
+<p class="lead">両面・小冊子では、裏表紙がいちばん最後の面に来るように、裏表紙の前に白紙ページを自動で入れます。</p>
 <label class="opt"><input type="radio" name="pr_mode" id="pr_single"><span><b>片面印刷</b><small id="pr_n_single"></small><em>白紙は入れません（今までどおり）。PDFで保存するときもこちら。</em></span></label>
 <label class="opt"><input type="radio" name="pr_mode" id="pr_duplex"><span><b>両面印刷</b><small id="pr_n_duplex"></small><em>プリンターの設定で「両面印刷」を選んでください。とじ方（長辺とじ・短辺とじ）はプリンターの設定でお好みのほうを。どちらでも白紙の入り方は同じです。</em></span></label>
 <label class="opt"><input type="radio" name="pr_mode" id="pr_booklet"><span><b>小冊子印刷</b><small id="pr_n_booklet"></small><em>プリンターの設定で「小冊子（製本）印刷」を選んでください。ページ数は4の倍数にそろえます。</em></span></label>
-<div id="pr_start"><div class="ttl">各方法の始まり（両面・小冊子のとき）</div>
-<label><input type="radio" name="pr_st" id="pr_s_odd"><span><b>用紙の表から（奇数ページ）</b><em>方法ごとに用紙が変わります。開いたとき、後の面（右または下）から始まります。</em></span></label>
-<label><input type="radio" name="pr_st" id="pr_s_even"><span><b>用紙の裏から（偶数ページ）</b><em>開いたとき、前の面（左または上）から始まり、最初の2ページを見開きで見られます。</em></span></label></div>
 <div class="btns"><button id="pr_cancel" type="button">やめる</button>
 <button id="pr_go" type="button" class="ok">この形で印刷へ進む</button></div>
 </div></div>
@@ -1670,7 +1667,7 @@ function cellCls(s){
    assemble() が「置くブロックの並び」を返し、layout() が上から積んで改ページする。
    置くブロック: {t:ブロック名, vals:そのインスタンス固有の値（無ければ null）} */
 /* 印刷の形：single＝片面／duplex＝両面／booklet＝小冊子。
-   両面・小冊子では、各方法（テーマ）の先頭と後ろの効果見込額一覧を奇数ページ（用紙の表）から始め、
+   両面・小冊子では（2027-01-02 各方法の先頭をそろえる処理は薄井さんの指示でやめた）、
    裏表紙がいちばん最後の面に来るよう、白紙ページを足す（白紙は layout() が入れる） */
 let PMODE='single';
 /* 各方法の始まり：odd＝用紙の表（奇数ページ）／even＝用紙の裏（偶数ページ＝開いたとき前の面）。両面・小冊子のときだけ効く */
@@ -1687,8 +1684,6 @@ function assemble(M,V){
     asmStep(step0);
     if(PMODE==='single'||out.length===n0)return;
     if(step0[0]==='blk'&&step0[1]===LASTBLK){out.splice(n0,0,{t:'__last__',vals:null,key:null});return;}
-    const sec=(step0[0]==='blk')?TPL.blkmark[step0[1]]:SEC_OF[step0[0]];
-    if(sec&&sec!==curSec){curSec=sec;out.splice(n0,0,{t:'__odd__',vals:null,key:null});}
   });
   return out;
   function asmStep(step){
@@ -1856,7 +1851,7 @@ function recSection(M,V,put){
   const R=V['rec.sec']||[];
   if(!R.length)return;
   R.forEach((s,si)=>{
-    if(si>0)put('__break__');                  /* ご提案ごとに改ページ */
+    put('__break__');                          /* ご提案ごとに改ページ（1つめも、名義変更のページの続きに置かず必ず新しいページから） */
     /* 部品の選び方
        ・30万円特例      … 保障内容が長いので専用（P16の行）
        ・プランが少ない … ゆったり版（P14の19.5pt行）。元Excelと同じ間隔
@@ -2071,7 +2066,7 @@ function printCount(mode,start){
   finally{PMODE=keep;PSTART=keepS;}
   return {n:n,b:b};
 }
-function prStart(){return document.getElementById('pr_s_even').checked?'even':'odd';}
+function prStart(){return 'odd';}
 function printCounts(){
   const st=prStart();
   ['single','duplex','booklet'].forEach(m=>{
@@ -2079,12 +2074,10 @@ function printCounts(){
     el.textContent='全'+c.n+'ページ'+(c.b?'（白紙'+c.b+'ページを追加）':'')+
       (m==='duplex'?'・用紙'+(c.n/2)+'枚':m==='booklet'?'・用紙'+(c.n/4)+'枚':'');
   });
-  document.getElementById('pr_start').classList.toggle('off',document.getElementById('pr_single').checked);
 }
 function openPrint(){
   const dlg=document.getElementById('prdlg');
   ['single','duplex','booklet'].forEach(m=>{document.getElementById('pr_'+m).checked=(m===PMODE);});
-  document.getElementById('pr_s_'+PSTART).checked=true;
   printCounts();
   dlg.classList.add('open');
 }
@@ -2096,7 +2089,7 @@ function setPMode(m,st){
 }
 function printInit(){
   document.getElementById('pr_cancel').onclick=closePrint;
-  ['pr_single','pr_duplex','pr_booklet','pr_s_odd','pr_s_even'].forEach(k=>document.getElementById(k).onchange=printCounts);
+  ['pr_single','pr_duplex','pr_booklet'].forEach(k=>document.getElementById(k).onchange=printCounts);
   document.getElementById('prdlg').onclick=e=>{if(e.target.id==='prdlg')closePrint();};
   document.getElementById('pr_go').onclick=()=>{
     const m=['single','duplex','booklet'].find(k=>document.getElementById('pr_'+k).checked)||'single';
